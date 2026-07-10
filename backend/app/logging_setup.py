@@ -18,8 +18,8 @@ _BEARER_RE = re.compile(r"Bearer\s+\S+", re.IGNORECASE)
 
 
 def _redact(
-    _logger: Any, _name: str, event_dict: "MutableMapping[str, Any]"
-) -> "MutableMapping[str, Any]":
+    _logger: Any, _name: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
     for key, value in list(event_dict.items()):
         if _SECRET_KEY_RE.search(key):
             event_dict[key] = "***REDACTED***"

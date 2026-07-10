@@ -1,0 +1,80 @@
+# TrustMRR Deal Screener — scoring configuration.
+# Edit weights/tiers/thresholds here; no code changes required.
+# Weights are percentages and MUST sum to 100. Formulas are documented in
+# docs/SCORING_MODEL.md and implemented in backend/app/analysis/scoring/.
+
+model_version: "1.0.0"
+
+weights:
+  revenue_quality: 12
+  revenue_scale: 8
+  growth_quality: 8
+  profitability: 12
+  valuation_attractiveness: 15
+  customer_diversification: 8
+  business_maturity: 8
+  operational_simplicity: 7
+  technical_provider_risk: 7
+  mena_suitability: 8
+  operator_fit: 7
+
+# Purchase-price tiers (USD). `max` omitted = unbounded.
+budget_tiers:
+  - key: under_20k
+    label: "Under $20,000"
+    min: 0
+    max: 20000
+  - key: 20k_50k
+    label: "$20,000 – $50,000"
+    min: 20000
+    max: 50000
+  - key: 50k_100k
+    label: "$50,000 – $100,000"
+    min: 50000
+    max: 100000
+  - key: over_100k
+    label: "Over $100,000"
+    min: 100000
+
+# Missing-data handling: per missing scored dimension, subtract this many
+# points from the overall score (capped) instead of silently treating the
+# dimension as zero. Missing dimensions are excluded from the weighted mean.
+missing_data:
+  penalty_per_missing_dimension: 2.0
+  penalty_cap: 10.0
+
+recommendation:
+  buy_min_overall: 70
+  buy_min_confidence: 55
+  watch_min_overall: 40
+  reject_below_overall: 40
+  max_reasonable_revenue_multiple: 6.0
+
+confidence:
+  # Component weights for the research-confidence score (sum to 100).
+  field_completeness: 25
+  snapshot_depth: 15
+  renewal_periods: 15
+  independent_sources: 15
+  source_agreement: 10
+  cost_evidence: 10
+  technical_evidence: 5
+  legal_evidence: 5
+
+valuation:
+  target_payback_months: 30
+  bear_monthly_churn: 0.05
+  base_monthly_churn: 0.03
+  bull_monthly_churn: 0.015
+  bear_monthly_new_mrr_growth: -0.01
+  base_monthly_new_mrr_growth: 0.01
+  bull_monthly_new_mrr_growth: 0.03
+  default_gross_margin: 0.80
+  bear_gross_margin: 0.65
+  bull_gross_margin: 0.90
+  monthly_fixed_opex_usd: 150
+  payment_processing_rate: 0.035
+
+research:
+  shortlist_size: 20
+  max_pages_per_site: 6

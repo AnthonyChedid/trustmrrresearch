@@ -93,6 +93,56 @@ def sync(
 
 
 @cli.command()
+def screen(
+    all_startups: bool = typer.Option(
+        False, "--all", help="Score every synced startup, not just those for sale."
+    ),
+) -> None:
+    """Run the deterministic quantitative screen and store scores + red flags."""
+    configure_logging()
+    _ensure_schema()
+    from app.analysis.screen import ScreeningService, latest_flags, latest_scores
+    from app.db.session import session_scope
+    from app.scoring_config import load_scoring_config
+
+    config = load_scoring_config()
+    with session_scope() as session:
+        service = ScreeningService(session, config)
+        report = service.run(only_for_sale=not all_startups)
+        session.flush()
+        pairs = latest_scores(session)
+        flags = latest_flags(session, report.run_id)
+
+        table = Table(
+            title=f"Screening run #{report.run_id} — model {config.model_version} "
+            f"({report.scored} scored)"
+        )
+        for col in ("#", "Company", "Score", "Conf", "MENA", "Fit", "Tier", "Flags", "Verdict"):
+            table.add_column(col)
+        for startup, score in pairs:
+            crit = sum(1 for f in flags.get(startup.id, []) if f.severity == "critical")
+            high = sum(1 for f in flags.get(startup.id, []) if f.severity == "high")
+            table.add_row(
+                str(score.overall_rank),
+                startup.name,
+                f"{score.overall_score:.0f}",
+                f"{score.confidence_score:.0f}",
+                f"{score.mena_score:.0f}" if score.mena_score is not None else "—",
+                f"{score.operator_fit_score:.0f}"
+                if score.operator_fit_score is not None
+                else "—",
+                score.budget_tier or "no price",
+                f"{crit}C/{high}H",
+                score.recommendation,
+            )
+        console.print(table)
+    if report.skipped_no_snapshot:
+        console.print(
+            f"[yellow]{report.skipped_no_snapshot} startup(s) skipped (no snapshots)."
+        )
+
+
+@cli.command()
 def timeline(slug: str) -> None:
     """Show how a startup's tracked metrics changed across snapshots."""
     configure_logging()

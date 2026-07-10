@@ -143,6 +143,52 @@ def screen(
 
 
 @cli.command()
+def research(
+    limit: int | None = typer.Option(None, "--limit", help="Max companies this run."),
+    include_all: bool = typer.Option(
+        False, "--all", help="Queue research for every scored startup, not just the shortlist."
+    ),
+    offline: bool = typer.Option(
+        False, "--offline", help="No network calls: build the queue and record missing evidence."
+    ),
+    queue_only: bool = typer.Option(
+        False, "--queue-only", help="Only build the research queue; do not fetch anything."
+    ),
+) -> None:
+    """Research the shortlist: first-party website + optional search providers.
+
+    This is the explicit user action required before any high-cost research
+    runs (spec §23) — nothing here runs automatically.
+    """
+    configure_logging()
+    _ensure_schema()
+    from app.config import get_settings
+    from app.db.session import session_scope
+    from app.research.pipeline import ResearchService, build_research_queue
+
+    settings = get_settings()
+    with session_scope() as session:
+        created = build_research_queue(
+            session, settings.research_shortlist_size, include_all=include_all
+        )
+        console.print(f"Research queue: {created} new task(s).")
+        if queue_only:
+            return
+        service = ResearchService(session, settings, offline=offline)
+        report = service.run(limit=limit)
+    console.print(
+        f"Processed {report.tasks_processed} task(s), stored {report.sources_stored} "
+        f"source(s), {report.failures} failure(s)."
+    )
+    for note in report.notes:
+        console.print(f"[yellow]{note}")
+    if report.tasks_processed:
+        console.print(
+            "Re-run [bold]trustmrr screen[/bold] to fold new evidence into confidence scores."
+        )
+
+
+@cli.command()
 def timeline(slug: str) -> None:
     """Show how a startup's tracked metrics changed across snapshots."""
     configure_logging()

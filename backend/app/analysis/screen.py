@@ -141,6 +141,10 @@ class ScreeningService:
             query = query.where(Startup.sale_status == SaleStatus.FOR_SALE)
         startups = list(self._session.scalars(query))
 
+        from app.research.pipeline import independent_source_counts
+
+        source_counts = independent_source_counts(self._session)
+
         scored: list[Score] = []
         for startup in startups:
             snapshots = sorted(startup.snapshots, key=lambda s: (s.captured_at, s.id))
@@ -148,6 +152,7 @@ class ScreeningService:
                 report.skipped_no_snapshot += 1
                 continue
             ctx = build_context(startup, snapshots)
+            ctx.independent_source_count = source_counts.get(startup.id, 0)
             latest = snapshots[-1]
             # Cache derived metrics (audit copy); source values stay untouched.
             latest.calculated_metrics = {

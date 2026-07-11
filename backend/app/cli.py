@@ -189,6 +189,44 @@ def research(
 
 
 @cli.command()
+def memo(
+    slug: str = typer.Argument(..., help="Startup slug (see `trustmrr screen` output)."),
+    no_llm: bool = typer.Option(
+        False, "--no-llm", help="Skip LLM narrative sections even if a key is configured."
+    ),
+) -> None:
+    """Generate an investment memo for one startup (LLM optional, budget-capped)."""
+    configure_logging()
+    _ensure_schema()
+    from app.config import get_settings
+    from app.db.session import session_scope
+    from app.llm.memo import MemoService
+    from app.llm.provider import BudgetGuard, get_llm_provider
+    from app.scoring_config import load_scoring_config
+
+    settings = get_settings()
+    provider = None if no_llm else get_llm_provider(settings)
+    if provider is None and not no_llm:
+        console.print(
+            "[yellow]No ANTHROPIC_API_KEY — memo will use rule-based narrative sections."
+        )
+    with session_scope() as session:
+        service = MemoService(
+            session,
+            load_scoring_config(),
+            provider=provider,
+            budget=BudgetGuard(settings),
+            settings=settings,
+        )
+        result = service.generate(slug)
+        console.print(
+            f"Memo v{result.version} for {slug}: verdict "
+            f"[bold]{result.final_verdict}[/bold], {len(result.sections)} sections."
+        )
+    console.print("Render it with `trustmrr report --type memos`. ")
+
+
+@cli.command()
 def timeline(slug: str) -> None:
     """Show how a startup's tracked metrics changed across snapshots."""
     configure_logging()

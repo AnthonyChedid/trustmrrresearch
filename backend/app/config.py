@@ -11,7 +11,11 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,6 +26,30 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """Make the repo's local configuration deterministic.
+
+        This is a local-first application whose documented setup stores credentials in
+        the repo-root ``.env``.  Prefer that file to inherited user/session variables so
+        a stale machine-wide ``OPENAI_API_KEY`` cannot silently shadow the project key.
+        Explicit constructor values remain highest priority, and deployments without an
+        ``.env`` continue to use their runtime environment.
+        """
+        return (
+            init_settings,
+            dotenv_settings,
+            env_settings,
+            file_secret_settings,
+        )
 
     database_url: str = Field(
         default="sqlite:///./data/trustmrr.sqlite3", alias="DATABASE_URL"

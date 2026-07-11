@@ -72,6 +72,19 @@ def test_openai_key_selects_openai_provider() -> None:
     assert provider.model == "gpt-4o"
 
 
+def test_project_env_key_overrides_stale_inherited_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("OPENAI_API_KEY=sk-project-current\n", encoding="utf-8")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-user-stale")
+
+    settings = Settings(_env_file=env_file)
+
+    assert settings.openai_api_key is not None
+    assert settings.openai_api_key.get_secret_value() == "sk-project-current"
+
+
 def test_openai_is_preferred_over_anthropic() -> None:
     provider = get_llm_provider(
         make_settings(OPENAI_API_KEY="sk-test", ANTHROPIC_API_KEY="sk-ant")

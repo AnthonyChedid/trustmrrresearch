@@ -20,7 +20,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/trustmrr
       TRUSTMRR_API_KEY: ${TRUSTMRR_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
       RAW_SNAPSHOT_DIRECTORY: /data/raw

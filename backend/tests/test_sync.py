@@ -57,6 +57,28 @@ def test_fixture_sync_creates_startups_and_snapshots(service: SyncService, db: S
     assert snap.field_status["profit_margin_last_30d"] == FieldStatus.UNVERIFIED
 
 
+def test_sync_limit_stops_after_requested_number(
+    service: SyncService, db: Session
+) -> None:
+    report = service.run(
+        mode=SyncMode.FIXTURES,
+        include_details=False,
+        max_startups=5,
+    )
+    db.commit()
+
+    assert report.startups_seen == 5
+    assert report.startups_created == 5
+    assert report.pages_fetched == 1
+    assert report.snapshots_written == 5
+    assert len(db.scalars(select(Startup)).all()) == 5
+
+
+def test_sync_limit_must_be_positive(service: SyncService) -> None:
+    with pytest.raises(ValueError, match="at least 1"):
+        service.run(max_startups=0)
+
+
 def test_missing_fields_are_missing_not_zero(service: SyncService, db: Session) -> None:
     service.run(mode=SyncMode.FIXTURES)
     db.commit()

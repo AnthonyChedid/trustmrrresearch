@@ -221,7 +221,11 @@ class SyncService:
         mode: SyncMode = SyncMode.INCREMENTAL,
         include_details: bool = True,
         dry_run: bool = False,
+        max_startups: int | None = None,
     ) -> SyncReport:
+        if max_startups is not None and max_startups < 1:
+            raise ValueError("max_startups must be at least 1")
+
         run: SyncRun | None = None
         raw_dir: Path | None = None
         if not dry_run:
@@ -252,6 +256,8 @@ class SyncService:
                 log.warning("list_page_schema_invalid", endpoint=page_response.endpoint)
                 continue
             for item in parsed.data:
+                if max_startups is not None and report.startups_seen >= max_startups:
+                    break
                 report.startups_seen += 1
                 seen_slugs.append(item.slug)
                 if dry_run:
@@ -263,6 +269,8 @@ class SyncService:
                     self._append_snapshot(
                         startup, nf, run, raw, page_response.endpoint, report
                     )
+            if max_startups is not None and report.startups_seen >= max_startups:
+                break
 
         if include_details:
             for slug in seen_slugs:

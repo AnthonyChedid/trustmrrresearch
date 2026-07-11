@@ -50,6 +50,7 @@ exports).
 cd backend
 uv run alembic upgrade head
 uv run trustmrr sync --details      # full-sale universe + per-startup details
+uv run trustmrr sync --limit 100 --no-details  # quick bounded live batch
 uv run trustmrr screen              # deterministic scoring + red flags
 uv run trustmrr research            # shortlist research (explicit action; rate-limited)
 uv run trustmrr screen              # fold research evidence into confidence
@@ -80,7 +81,9 @@ See `.env.example` for the full list. Key ones:
 | `TRUSTMRR_REQUESTS_PER_MINUTE` | client-side rate limit | 10 |
 
 Secrets are read only from the environment, masked in logs, and never returned
-by the API. Never commit `.env`.
+by the API. For local runs, values in the repo-root `.env` take precedence over
+inherited machine or shell variables; explicit `Settings(...)` values still take
+highest priority. Never commit `.env`.
 
 ## Docker
 

@@ -44,6 +44,9 @@ def _make_source(fixtures: Path | None) -> object:
 @cli.command()
 def sync(
     full: bool = typer.Option(False, "--full", help="Sync all startups, not just for-sale."),
+    limit: int | None = typer.Option(
+        None, "--limit", min=1, help="Stop after syncing this many startup listings."
+    ),
     details: bool = typer.Option(
         True, "--details/--no-details", help="Fetch per-startup detail pages."
     ),
@@ -70,7 +73,12 @@ def sync(
     )
     with session_scope() as session:
         service = SyncService(session, source)  # type: ignore[arg-type]
-        report = service.run(mode=mode, include_details=details, dry_run=dry_run)
+        report = service.run(
+            mode=mode,
+            include_details=details,
+            dry_run=dry_run,
+            max_startups=limit,
+        )
 
     table = Table(title="Sync report" + (" (dry run — nothing written)" if dry_run else ""))
     table.add_column("Metric")

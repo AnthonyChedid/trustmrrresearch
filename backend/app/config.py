@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     tavily_api_key: SecretStr | None = Field(default=None, alias="TAVILY_API_KEY")
     serpapi_api_key: SecretStr | None = Field(default=None, alias="SERPAPI_API_KEY")
 
-    llm_model: str = Field(default="claude-opus-4-8", alias="LLM_MODEL")
+    llm_model: str = Field(default="gpt-4o", alias="LLM_MODEL")
     llm_max_companies_per_run: int = Field(default=20, alias="LLM_MAX_COMPANIES_PER_RUN")
     llm_max_tokens_per_company: int = Field(default=8000, alias="LLM_MAX_TOKENS_PER_COMPANY")
     llm_max_total_cost_usd: float = Field(default=10.0, alias="LLM_MAX_TOTAL_COST_USD")

@@ -251,7 +251,7 @@ class MemoService:
             body = "No structured evidence available for this section."
         return (
             f"{body}\n\n*Generated rule-based without an LLM "
-            "(set ANTHROPIC_API_KEY for narrative analysis). Confidence: unknown.*"
+            "(set OPENAI_API_KEY for narrative analysis). Confidence: unknown.*"
         )
 
     # ------------------------------------------------------------------- LLM part

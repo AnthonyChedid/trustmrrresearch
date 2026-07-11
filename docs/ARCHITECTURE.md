@@ -12,7 +12,7 @@ backend/
                   deal structures, diligence, screening orchestrator
   app/research/   SSRF-guarded fetcher, website adapter, search providers,
                   research queue/pipeline
-  app/llm/        provider abstraction (Anthropic/mock), budget guard,
+  app/llm/        provider abstraction (OpenAI/Anthropic/mock), budget guard,
                   versioned prompts, memo generator
   app/reports/    Markdown/HTML/CSV/JSON report + export generation
   app/api/        FastAPI routers for the dashboard
@@ -67,8 +67,8 @@ FastAPI ─► dashboard (overview, table, detail, compare, research, settings)
    dates, descriptions, founder messages → seller claims (`unverified`).
    Research excerpts → untrusted data behind prompt boundaries.
 5. **Graceful degradation.** No TrustMRR key → fixture mode. No search keys →
-   first-party research only, missing evidence recorded. No Anthropic key →
-   rule-based memo sections clearly labelled. Everything still runs end-to-end.
+   first-party research only, missing evidence recorded. No OpenAI/Anthropic key
+   → rule-based memo sections clearly labelled. Everything still runs end-to-end.
 6. **Auditability of every number.** Each dimension score persists inputs,
    formula, weight, raw, weighted, notes; each metric persists formula and
    inputs; each verdict persists reasons and change conditions; each scoring
@@ -91,7 +91,7 @@ downgrade the verdict) → budget-tier assignment → ranks.
   another marketplace adapter would slot in the same way.
 - `SearchProvider` protocol: Tavily/SerpAPI today; any provider returning
   `SearchResult`s plugs in.
-- `LLMProvider` protocol: Anthropic and mock today.
+- `LLMProvider` protocol: OpenAI (primary), Anthropic, and mock today.
 - Red flags: append a `@rule` function in `analysis/red_flags.py`.
 - Weights/tiers/thresholds: edit `config/scoring.yaml` or the Settings UI
   (stored as DB overrides, validated before saving).

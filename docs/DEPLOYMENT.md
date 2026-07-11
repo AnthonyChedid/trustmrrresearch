@@ -63,4 +63,4 @@ audit trail), and `reports/` if you annotate them. `config/scoring.yaml` and
 - Put the API behind an authenticating reverse proxy.
 - Restrict CORS origins in `app/main.py`.
 - Keep research endpoints unexposed (they trigger outbound fetches).
-- Rotate the TrustMRR/Anthropic keys used during development.
+- Rotate the TrustMRR/OpenAI keys used during development.

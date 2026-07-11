@@ -15,10 +15,12 @@ from app.enums import Confidence, SourceStatus, SourceType, SyncMode
 from app.llm.memo import MemoService
 from app.llm.prompts import UNTRUSTED_BOUNDARY_HEADER, wrap_untrusted
 from app.llm.provider import (
+    AnthropicProvider,
     BudgetExceeded,
     BudgetGuard,
     LLMResult,
     MockLLMProvider,
+    OpenAIProvider,
     estimate_cost_usd,
     get_llm_provider,
 )
@@ -49,6 +51,9 @@ def make_settings(**overrides) -> Settings:  # type: ignore[no-untyped-def]
 
 
 def test_cost_estimation_uses_documented_pricing() -> None:
+    # gpt-4o: $2.50/M input, $10/M output
+    assert estimate_cost_usd("gpt-4o", 1_000_000, 1_000_000) == pytest.approx(12.5)
+    assert estimate_cost_usd("gpt-4o-mini", 2_000_000, 0) == pytest.approx(0.30)
     # opus 4.8: $5/M input, $25/M output
     assert estimate_cost_usd("claude-opus-4-8", 1_000_000, 1_000_000) == pytest.approx(30.0)
     assert estimate_cost_usd("claude-haiku-4-5", 2_000_000, 0) == pytest.approx(2.0)
@@ -57,7 +62,28 @@ def test_cost_estimation_uses_documented_pricing() -> None:
 
 
 def test_no_key_returns_no_provider() -> None:
-    assert get_llm_provider(make_settings(ANTHROPIC_API_KEY=None)) is None
+    assert get_llm_provider(make_settings(ANTHROPIC_API_KEY=None, OPENAI_API_KEY=None)) is None
+
+
+def test_openai_key_selects_openai_provider() -> None:
+    provider = get_llm_provider(make_settings(OPENAI_API_KEY="sk-test", LLM_MODEL="gpt-4o"))
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.name == "openai"
+    assert provider.model == "gpt-4o"
+
+
+def test_openai_is_preferred_over_anthropic() -> None:
+    provider = get_llm_provider(
+        make_settings(OPENAI_API_KEY="sk-test", ANTHROPIC_API_KEY="sk-ant")
+    )
+    assert isinstance(provider, OpenAIProvider)
+
+
+def test_anthropic_key_used_as_fallback() -> None:
+    provider = get_llm_provider(
+        make_settings(OPENAI_API_KEY=None, ANTHROPIC_API_KEY="sk-ant")
+    )
+    assert isinstance(provider, AnthropicProvider)
 
 
 def test_budget_guard_stops_at_company_limit() -> None:

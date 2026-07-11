@@ -157,6 +157,7 @@ export interface AppSettings {
     max_companies_per_run: number;
     max_tokens_per_company: number;
     max_total_cost_usd: number;
+    openai_key_configured: boolean;
     anthropic_key_configured: boolean;
   };
   search: { tavily_key_configured: boolean; serpapi_key_configured: boolean };

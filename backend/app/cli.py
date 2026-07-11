@@ -208,7 +208,7 @@ def memo(
     provider = None if no_llm else get_llm_provider(settings)
     if provider is None and not no_llm:
         console.print(
-            "[yellow]No ANTHROPIC_API_KEY — memo will use rule-based narrative sections."
+            "[yellow]No OPENAI_API_KEY — memo will use rule-based narrative sections."
         )
     with session_scope() as session:
         service = MemoService(

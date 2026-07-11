@@ -42,7 +42,7 @@ exports).
 ## Live usage
 
 1. Copy `.env.example` to `.env` and set `TRUSTMRR_API_KEY` (from your TrustMRR
-   developer dashboard). Optional: `ANTHROPIC_API_KEY` for narrative memo
+   developer dashboard). Optional: `OPENAI_API_KEY` for narrative memo
    sections, `TAVILY_API_KEY`/`SERPAPI_API_KEY` for independent-source research.
 2. Run migrations and the pipeline:
 
@@ -71,9 +71,10 @@ See `.env.example` for the full list. Key ones:
 |---|---|---|
 | `DATABASE_URL` | SQLite (default) or PostgreSQL | `sqlite:///./data/trustmrr.sqlite3` |
 | `TRUSTMRR_API_KEY` | live sync (fixtures work without it) | — |
-| `ANTHROPIC_API_KEY` | optional LLM memo sections | — |
+| `OPENAI_API_KEY` | optional LLM memo sections (preferred) | — |
+| `ANTHROPIC_API_KEY` | optional LLM memo sections (fallback) | — |
 | `TAVILY_API_KEY` / `SERPAPI_API_KEY` | optional search research | — |
-| `LLM_MODEL` | Anthropic model id | `claude-opus-4-8` |
+| `LLM_MODEL` | LLM model id (OpenAI or `claude-*`) | `gpt-4o` |
 | `LLM_MAX_COMPANIES_PER_RUN` / `LLM_MAX_TOKENS_PER_COMPANY` / `LLM_MAX_TOTAL_COST_USD` | hard cost caps | 20 / 8000 / 10 |
 | `RESEARCH_SHORTLIST_SIZE` | companies researched per run | 20 |
 | `TRUSTMRR_REQUESTS_PER_MINUTE` | client-side rate limit | 10 |

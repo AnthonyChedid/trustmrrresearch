@@ -120,6 +120,7 @@ export default function Settings() {
           {(
             [
               ["TrustMRR API key", data.trustmrr_key_configured],
+              ["OpenAI API key", data.llm.openai_key_configured],
               ["Anthropic API key", data.llm.anthropic_key_configured],
               ["Tavily API key", data.search.tavily_key_configured],
               ["SerpAPI key", data.search.serpapi_key_configured],

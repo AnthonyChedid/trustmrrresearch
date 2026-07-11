@@ -413,6 +413,7 @@ def get_app_settings(db: DbDep) -> dict[str, Any]:
             "max_companies_per_run": settings.llm_max_companies_per_run,
             "max_tokens_per_company": settings.llm_max_tokens_per_company,
             "max_total_cost_usd": settings.llm_max_total_cost_usd,
+            "openai_key_configured": bool(settings.openai_api_key),
             "anthropic_key_configured": bool(settings.anthropic_api_key),
         },
         "search": {

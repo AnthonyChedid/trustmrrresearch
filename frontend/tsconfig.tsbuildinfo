@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/test-setup.ts","./src/__tests__/ui.test.tsx","./src/components/ui.tsx","./src/lib/csv.ts","./src/pages/compare.tsx","./src/pages/overview.tsx","./src/pages/researchqueue.tsx","./src/pages/settings.tsx","./src/pages/startupdetail.tsx","./src/pages/startups.tsx"],"version":"5.7.3"}

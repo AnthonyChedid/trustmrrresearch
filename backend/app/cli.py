@@ -227,6 +227,130 @@ def memo(
 
 
 @cli.command()
+def report(
+    out: Path | None = typer.Option(
+        None, "--out", help="Output directory (default REPORT_DIRECTORY)."
+    ),
+) -> None:
+    """Generate the screening report, IC report, and memo renderings."""
+    configure_logging()
+    _ensure_schema()
+    from app.config import get_settings
+    from app.db.session import session_scope
+    from app.reports.generate import ReportService
+    from app.scoring_config import load_scoring_config
+
+    out_dir = out or get_settings().report_dir
+    with session_scope() as session:
+        service = ReportService(session, load_scoring_config())
+        written = service.export_all(Path(out_dir))
+    console.print(f"Wrote {len(written)} file(s) to {out_dir}:")
+    for path in written:
+        console.print(f"  - {path}")
+
+
+@cli.command()
+def export(
+    out: Path | None = typer.Option(
+        None, "--out", help="Output directory (default REPORT_DIRECTORY/exports)."
+    ),
+) -> None:
+    """Write the full export set (CSV/JSON/HTML/memos) for manual analysis."""
+    configure_logging()
+    _ensure_schema()
+    from app.config import get_settings
+    from app.db.session import session_scope
+    from app.reports.generate import ReportService
+    from app.scoring_config import load_scoring_config
+
+    out_dir = out or (get_settings().report_dir / "exports")
+    with session_scope() as session:
+        written = ReportService(session, load_scoring_config()).export_all(Path(out_dir))
+    console.print(f"Wrote {len(written)} file(s) to {out_dir}.")
+
+
+@cli.command("run-all")
+def run_all(
+    fixtures: bool = typer.Option(
+        False, "--fixtures", help="Use bundled fixture data instead of the live API."
+    ),
+    memos: int = typer.Option(3, "--memos", help="Generate memos for the top N companies."),
+    offline: bool = typer.Option(
+        False, "--offline", help="Skip all research network calls."
+    ),
+) -> None:
+    """Full pipeline: sync → screen → research → re-screen → memos → reports."""
+    configure_logging()
+    _ensure_schema()
+    from sqlalchemy import select as sa_select
+
+    from app.config import get_settings
+    from app.db.models import Score, Startup
+    from app.db.session import session_scope
+    from app.llm.memo import MemoService
+    from app.llm.provider import BudgetGuard, get_llm_provider
+    from app.reports.generate import ReportService
+    from app.research.pipeline import ResearchService, build_research_queue
+    from app.scoring_config import load_scoring_config
+    from app.trustmrr.sync import SyncService
+
+    settings = get_settings()
+    config = load_scoring_config()
+    source = _make_source(DEFAULT_FIXTURES if fixtures else None)
+    with session_scope() as session:
+        console.rule("1/5 sync")
+        sync_report = SyncService(session, source).run(  # type: ignore[arg-type]
+            mode=SyncMode.FIXTURES if fixtures else SyncMode.INCREMENTAL
+        )
+        console.print(
+            f"synced {sync_report.startups_seen} startups "
+            f"({sync_report.snapshots_written} snapshots)"
+        )
+
+        console.rule("2/5 screen")
+        from app.analysis.screen import ScreeningService
+
+        screen_report = ScreeningService(session, config).run()
+        console.print(f"scored {screen_report.scored} startups")
+
+        console.rule("3/5 research")
+        created = build_research_queue(session, settings.research_shortlist_size)
+        research = ResearchService(session, settings, offline=offline or fixtures)
+        research_report = research.run()
+        console.print(
+            f"queued {created}, processed {research_report.tasks_processed}, "
+            f"stored {research_report.sources_stored} sources"
+        )
+        # fold research evidence back into confidence
+        ScreeningService(session, config).run()
+
+        console.rule("4/5 memos")
+        provider = get_llm_provider(settings)
+        memo_service = MemoService(
+            session, config, provider=provider, budget=BudgetGuard(settings),
+            settings=settings,
+        )
+        top = session.scalars(
+            sa_select(Score).order_by(Score.scoring_run_id.desc(), Score.overall_rank)
+        ).all()
+        latest_run = top[0].scoring_run_id if top else None
+        done = 0
+        for score in (s for s in top if s.scoring_run_id == latest_run):
+            if done >= memos:
+                break
+            startup = session.get(Startup, score.startup_id)
+            if startup is None:
+                continue
+            memo_service.generate(startup.slug)
+            console.print(f"memo: {startup.slug}")
+            done += 1
+
+        console.rule("5/5 reports")
+        written = ReportService(session, config).export_all(settings.report_dir)
+        console.print(f"wrote {len(written)} report/export file(s) to {settings.report_dir}")
+
+
+@cli.command()
 def timeline(slug: str) -> None:
     """Show how a startup's tracked metrics changed across snapshots."""
     configure_logging()

@@ -180,6 +180,10 @@ class MemoService:
                 FieldStatus.INVALID: "reported but implausible — treated as missing",
                 FieldStatus.NOT_APPLICABLE: "not provided by the data source",
             }[FieldStatus(st)]
+            # Only revenue counts are platform-verified; the asking price is a
+            # real listing fact but the amount is seller-chosen (spec §34).
+            if fld == "asking_price_cents" and st == FieldStatus.VALUE:
+                suffix = "listed price, seller-set"
             return f"- {label}: {value} ({suffix})"
 
         return "\n".join(

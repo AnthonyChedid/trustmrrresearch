@@ -223,7 +223,7 @@ def memo(
             f"Memo v{result.version} for {slug}: verdict "
             f"[bold]{result.final_verdict}[/bold], {len(result.sections)} sections."
         )
-    console.print("Render it with `trustmrr report --type memos`. ")
+    console.print("Render it to markdown with `trustmrr report`.")
 
 
 @cli.command()
